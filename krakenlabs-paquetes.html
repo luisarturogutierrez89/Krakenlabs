@@ -1,0 +1,1308 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KrakenLabs — Paquetes & Cotizador</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,700;1,300&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --navy:   #0A1520;
+  --navy2:  #0D1E2E;
+  --navy3:  #112233;
+  --teal:   #00B8A9;
+  --teal2:  #00D4C5;
+  --teal3:  #007A70;
+  --orange: #E8A325;
+  --green:  #00E676;
+  --white:  #FFFFFF;
+  --gray:   #8BADB8;
+  --gray2:  #4A6B7A;
+  --purple: #9B59B6;
+  --font-display: 'Bebas Neue', sans-serif;
+  --font-body: 'DM Sans', sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+}
+html { scroll-behavior: smooth; }
+body {
+  font-family: var(--font-body);
+  background: var(--navy);
+  color: var(--white);
+  overflow-x: hidden;
+  cursor: none;
+}
+
+/* CURSOR */
+.cursor { width:12px; height:12px; background:var(--teal); border-radius:50%; position:fixed; top:0; left:0; pointer-events:none; z-index:9999; transform:translate(-50%,-50%); transition:transform 0.1s ease,background 0.2s; mix-blend-mode:screen; }
+.cursor-ring { width:38px; height:38px; border:1.5px solid var(--teal); border-radius:50%; position:fixed; top:0; left:0; pointer-events:none; z-index:9998; transform:translate(-50%,-50%); transition:all 0.18s ease; opacity:0.5; }
+body:has(a:hover) .cursor { background:var(--orange); transform:translate(-50%,-50%) scale(1.5); }
+body:has(a:hover) .cursor-ring { border-color:var(--orange); transform:translate(-50%,-50%) scale(1.3); opacity:0.8; }
+body:has(button:hover) .cursor { background:var(--orange); transform:translate(-50%,-50%) scale(1.5); }
+
+/* NOISE + MESH */
+body::before { content:''; position:fixed; inset:0; background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E"); background-size:200px; opacity:0.4; pointer-events:none; z-index:0; }
+.mesh { position:fixed; inset:0; pointer-events:none; z-index:0; background:radial-gradient(ellipse 60% 50% at 10% 20%,rgba(0,184,169,0.12) 0%,transparent 60%),radial-gradient(ellipse 50% 40% at 90% 80%,rgba(0,184,169,0.08) 0%,transparent 60%),radial-gradient(ellipse 40% 60% at 80% 10%,rgba(232,163,37,0.06) 0%,transparent 50%),linear-gradient(160deg,#0A1520 0%,#0D2235 50%,#0A1520 100%); }
+
+/* NAV */
+nav { position:fixed; top:0; left:0; right:0; z-index:100; padding:20px 48px; display:flex; align-items:center; justify-content:space-between; backdrop-filter:blur(16px); background:rgba(10,21,32,0.7); border-bottom:1px solid rgba(0,184,169,0.1); animation:slideDown 0.6s ease both; }
+@keyframes slideDown { from{transform:translateY(-100%);opacity:0} to{transform:translateY(0);opacity:1} }
+.nav-logo { display:flex; align-items:center; gap:14px; text-decoration:none; }
+.nav-logo-text { font-family:var(--font-display); font-size:1.6rem; letter-spacing:0.08em; color:var(--white); line-height:1; }
+.nav-logo-text span { color:var(--teal); }
+.nav-links { display:flex; align-items:center; gap:36px; list-style:none; }
+.nav-links a { font-family:var(--font-mono); font-size:0.72rem; letter-spacing:0.12em; text-transform:uppercase; color:var(--gray); text-decoration:none; transition:color 0.2s; }
+.nav-links a:hover { color:var(--teal); }
+.nav-cta { background:transparent; border:1.5px solid var(--teal); color:var(--teal); font-family:var(--font-mono); font-size:0.72rem; letter-spacing:0.1em; text-transform:uppercase; padding:10px 22px; border-radius:2px; cursor:none; text-decoration:none; transition:all 0.2s; position:relative; overflow:hidden; }
+.nav-cta::before { content:''; position:absolute; inset:0; background:var(--teal); transform:scaleX(0); transform-origin:left; transition:transform 0.25s ease; z-index:-1; }
+.nav-cta:hover { color:var(--navy); }
+.nav-cta:hover::before { transform:scaleX(1); }
+
+section { position:relative; z-index:1; }
+
+/* REVEAL ANIMATIONS */
+.reveal { opacity:0; transform:translateY(30px); transition:opacity 0.7s ease,transform 0.7s ease; }
+.reveal.visible { opacity:1; transform:none; }
+.reveal-delay-1 { transition-delay:0.15s; }
+.reveal-delay-2 { transition-delay:0.3s; }
+.reveal-delay-3 { transition-delay:0.45s; }
+@keyframes fadeUp { from{opacity:0;transform:translateY(40px)} to{opacity:1;transform:translateY(0)} }
+
+/* SECTION COMMON */
+.section-label { font-family:var(--font-mono); font-size:0.68rem; letter-spacing:0.25em; text-transform:uppercase; color:var(--teal); margin-bottom:16px; display:flex; align-items:center; gap:12px; }
+.section-label::before { content:''; width:32px; height:1px; background:var(--teal); }
+.section-title { font-family:var(--font-display); font-size:clamp(2.5rem,5vw,4.5rem); line-height:1; margin-bottom:20px; letter-spacing:0.02em; }
+.section-sub { color:var(--gray); font-size:1rem; line-height:1.7; max-width:600px; }
+
+/* ─── HERO ─────────────────────────────────────────── */
+#hero {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  padding: 140px 48px 100px;
+  max-width: 1100px;
+  margin: 0 auto;
+}
+.hero-eyebrow { font-family:var(--font-mono); font-size:0.7rem; letter-spacing:0.25em; text-transform:uppercase; color:var(--teal); margin-bottom:28px; display:flex; align-items:center; justify-content:center; gap:16px; animation:fadeUp 0.8s 0.1s ease both; }
+.hero-eyebrow::before,.hero-eyebrow::after { content:''; width:40px; height:1px; background:var(--teal); opacity:0.6; }
+.hero-title { font-family:var(--font-display); font-size:clamp(3.5rem,8vw,7.5rem); line-height:0.92; letter-spacing:0.01em; margin-bottom:32px; animation:fadeUp 0.8s 0.2s ease both; }
+.hero-title .accent { color:var(--teal); }
+.hero-title .dim { color:rgba(255,255,255,0.35); }
+.hero-sub { font-size:1.1rem; color:var(--gray); line-height:1.75; max-width:680px; margin:0 auto 48px; animation:fadeUp 0.8s 0.3s ease both; }
+.hero-actions { display:flex; gap:16px; justify-content:center; flex-wrap:wrap; animation:fadeUp 0.8s 0.4s ease both; margin-bottom:72px; }
+.btn-primary { display:inline-flex; align-items:center; gap:10px; background:var(--teal); color:var(--navy); font-family:var(--font-display); font-size:1.1rem; letter-spacing:0.08em; padding:18px 40px; border-radius:2px; text-decoration:none; transition:all 0.25s; cursor:none; border:none; }
+.btn-primary:hover { background:var(--teal2); transform:translateY(-2px); box-shadow:0 12px 40px rgba(0,184,169,0.35); }
+.btn-secondary { display:inline-flex; align-items:center; gap:10px; background:transparent; color:var(--white); font-family:var(--font-display); font-size:1.1rem; letter-spacing:0.08em; padding:18px 40px; border-radius:2px; border:1.5px solid rgba(255,255,255,0.2); text-decoration:none; transition:all 0.25s; cursor:none; }
+.btn-secondary:hover { border-color:var(--teal); color:var(--teal); }
+.hero-stats { display:flex; gap:64px; justify-content:center; flex-wrap:wrap; animation:fadeUp 0.8s 0.5s ease both; }
+.stat { text-align:center; }
+.stat-num { font-family:var(--font-display); font-size:3rem; color:var(--white); line-height:1; letter-spacing:0.02em; }
+.stat-num span { color:var(--teal); }
+.stat-label { font-family:var(--font-mono); font-size:0.62rem; letter-spacing:0.15em; text-transform:uppercase; color:var(--gray2); margin-top:6px; }
+.hero-tech-badges { display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-bottom:56px; animation:fadeUp 0.8s 0.45s ease both; }
+.tech-badge { display:inline-flex; align-items:center; gap:8px; font-family:var(--font-mono); font-size:0.65rem; letter-spacing:0.1em; color:var(--gray); background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.08); padding:8px 16px; border-radius:2px; }
+.tech-dot { width:6px; height:6px; border-radius:50%; flex-shrink:0; }
+.tech-dot.green { background:var(--green); box-shadow:0 0 8px var(--green); }
+.tech-dot.teal { background:var(--teal); box-shadow:0 0 8px var(--teal); }
+.tech-dot.orange { background:var(--orange); box-shadow:0 0 8px var(--orange); }
+
+/* ─── PAQUETES ──────────────────────────────────────── */
+#paquetes { padding:120px 48px; max-width:1400px; margin:0 auto; }
+.paquetes-header { text-align:center; margin-bottom:72px; }
+.paquetes-header .section-label { justify-content:center; }
+.paquetes-header .section-label::before { display:none; }
+.paquetes-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:2px; background:rgba(0,184,169,0.06); border:1px solid rgba(0,184,169,0.1); }
+
+.pkg-card {
+  background:var(--navy);
+  padding:40px 32px;
+  display:flex;
+  flex-direction:column;
+  gap:0;
+  position:relative;
+  transition:background 0.3s, transform 0.3s;
+  overflow:hidden;
+}
+.pkg-card::before { content:''; position:absolute; top:0; left:0; right:0; height:2px; background:var(--teal3); transition:background 0.3s; }
+.pkg-card:hover { background:rgba(0,184,169,0.04); }
+.pkg-card:hover::before { background:linear-gradient(90deg,var(--teal),var(--teal2)); }
+.pkg-card.featured { background:rgba(0,184,169,0.06); border-left:1px solid rgba(0,184,169,0.25); border-right:1px solid rgba(0,184,169,0.25); }
+.pkg-card.featured::before { background:linear-gradient(90deg,var(--teal),var(--teal2)); height:3px; }
+
+.pkg-badge-wrap { height:26px; margin-bottom:20px; }
+.pkg-badge { display:inline-flex; font-family:var(--font-mono); font-size:0.6rem; letter-spacing:0.15em; text-transform:uppercase; background:rgba(0,184,169,0.15); border:1px solid rgba(0,184,169,0.3); color:var(--teal); padding:5px 14px; border-radius:2px; }
+.pkg-name { font-family:var(--font-display); font-size:1.6rem; letter-spacing:0.06em; color:var(--white); margin-bottom:6px; }
+.pkg-price { font-family:var(--font-display); font-size:2rem; color:var(--teal); letter-spacing:0.02em; line-height:1; margin-bottom:4px; }
+.pkg-price-note { font-family:var(--font-mono); font-size:0.62rem; color:var(--gray2); letter-spacing:0.1em; text-transform:uppercase; margin-bottom:20px; }
+.pkg-ideal { font-size:0.82rem; color:var(--gray); line-height:1.6; margin-bottom:24px; padding-bottom:24px; border-bottom:1px solid rgba(255,255,255,0.06); }
+.pkg-features { list-style:none; display:flex; flex-direction:column; gap:9px; flex:1; margin-bottom:28px; }
+.pkg-features li { display:flex; align-items:flex-start; gap:10px; font-size:0.85rem; color:var(--gray); line-height:1.4; }
+.pkg-features li::before { content:''; width:5px; height:5px; border-radius:50%; background:var(--teal); flex-shrink:0; margin-top:5px; }
+.pkg-time { display:flex; align-items:center; gap:8px; font-family:var(--font-mono); font-size:0.62rem; letter-spacing:0.12em; text-transform:uppercase; color:var(--gray2); margin-bottom:24px; }
+.pkg-time::before { content:'⏱'; font-size:0.8rem; }
+.pkg-cta { display:block; text-align:center; font-family:var(--font-display); font-size:1rem; letter-spacing:0.1em; padding:14px 24px; border-radius:2px; text-decoration:none; transition:all 0.25s; cursor:none; }
+.pkg-cta-outline { border:1.5px solid rgba(0,184,169,0.3); color:var(--teal); }
+.pkg-cta-outline:hover { border-color:var(--teal); background:rgba(0,184,169,0.08); }
+.pkg-cta-solid { background:var(--teal); color:var(--navy); border:none; }
+.pkg-cta-solid:hover { background:var(--teal2); transform:translateY(-2px); box-shadow:0 8px 28px rgba(0,184,169,0.3); }
+
+/* ─── COTIZADOR ─────────────────────────────────────── */
+#cotizador { padding:120px 48px; background:rgba(0,0,0,0.2); border-top:1px solid rgba(0,184,169,0.08); border-bottom:1px solid rgba(0,184,169,0.08); }
+.cotizador-wrap { max-width:1000px; margin:0 auto; }
+.cotizador-header { text-align:center; margin-bottom:64px; }
+.cotizador-header .section-label { justify-content:center; }
+.cotizador-header .section-label::before { display:none; }
+
+.wizard-progress { display:flex; align-items:center; gap:0; margin-bottom:56px; position:relative; }
+.wizard-step-dot { display:flex; flex-direction:column; align-items:center; gap:8px; flex:1; position:relative; cursor:none; }
+.wizard-step-dot:not(:last-child)::after { content:''; position:absolute; top:14px; left:calc(50% + 16px); right:calc(-50% + 16px); height:1px; background:rgba(255,255,255,0.1); transition:background 0.4s; z-index:0; }
+.wizard-step-dot.done:not(:last-child)::after { background:var(--teal3); }
+.step-circle { width:28px; height:28px; border-radius:50%; border:1.5px solid rgba(255,255,255,0.15); display:flex; align-items:center; justify-content:center; font-family:var(--font-mono); font-size:0.65rem; color:var(--gray2); transition:all 0.3s; position:relative; z-index:1; background:var(--navy); }
+.wizard-step-dot.active .step-circle { border-color:var(--teal); color:var(--teal); box-shadow:0 0 16px rgba(0,184,169,0.3); }
+.wizard-step-dot.done .step-circle { border-color:var(--teal3); background:rgba(0,184,169,0.1); color:var(--teal); }
+.step-label { font-family:var(--font-mono); font-size:0.58rem; letter-spacing:0.1em; text-transform:uppercase; color:var(--gray2); text-align:center; transition:color 0.3s; white-space:nowrap; }
+.wizard-step-dot.active .step-label { color:var(--teal); }
+
+.wizard-panel { display:none; animation:fadeUp 0.4s ease both; }
+.wizard-panel.active { display:block; }
+
+.wizard-question { font-family:var(--font-display); font-size:1.8rem; letter-spacing:0.04em; color:var(--white); margin-bottom:10px; }
+.wizard-hint { font-size:0.88rem; color:var(--gray); margin-bottom:36px; line-height:1.6; }
+
+.option-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:12px; margin-bottom:36px; }
+.opt-card { padding:20px; background:rgba(255,255,255,0.03); border:1.5px solid rgba(255,255,255,0.08); border-radius:3px; cursor:none; transition:all 0.2s; display:flex; flex-direction:column; gap:8px; position:relative; }
+.opt-card:hover { border-color:rgba(0,184,169,0.3); background:rgba(0,184,169,0.04); }
+.opt-card.selected { border-color:var(--teal); background:rgba(0,184,169,0.08); }
+.opt-card.selected::after { content:'✓'; position:absolute; top:12px; right:14px; font-size:0.8rem; color:var(--teal); font-weight:700; }
+.opt-icon { font-size:1.4rem; margin-bottom:4px; }
+.opt-name { font-family:var(--font-display); font-size:1.1rem; letter-spacing:0.04em; color:var(--white); }
+.opt-sub { font-size:0.78rem; color:var(--gray2); line-height:1.4; }
+.opt-price { font-family:var(--font-mono); font-size:0.7rem; color:var(--teal); margin-top:4px; }
+
+.toggle-row { display:flex; flex-direction:column; gap:12px; margin-bottom:36px; }
+.toggle-item { display:flex; align-items:center; justify-content:space-between; padding:16px 20px; background:rgba(255,255,255,0.03); border:1.5px solid rgba(255,255,255,0.08); border-radius:3px; cursor:none; transition:all 0.2s; }
+.toggle-item:hover { border-color:rgba(0,184,169,0.2); }
+.toggle-item.toggled { border-color:rgba(0,184,169,0.3); background:rgba(0,184,169,0.05); }
+.toggle-info { display:flex; flex-direction:column; gap:4px; }
+.toggle-name { font-size:0.95rem; color:var(--white); font-weight:500; }
+.toggle-desc { font-size:0.8rem; color:var(--gray2); }
+.toggle-price-tag { font-family:var(--font-mono); font-size:0.7rem; color:var(--teal); white-space:nowrap; }
+.toggle-switch { width:40px; height:22px; background:rgba(255,255,255,0.1); border-radius:11px; position:relative; transition:background 0.2s; flex-shrink:0; }
+.toggle-item.toggled .toggle-switch { background:var(--teal3); }
+.toggle-switch::after { content:''; width:16px; height:16px; border-radius:50%; background:var(--white); position:absolute; top:3px; left:3px; transition:transform 0.2s; }
+.toggle-item.toggled .toggle-switch::after { transform:translateX(18px); }
+
+.wizard-nav { display:flex; justify-content:space-between; align-items:center; margin-top:12px; }
+.btn-wizard { font-family:var(--font-display); font-size:1rem; letter-spacing:0.1em; padding:14px 32px; border-radius:2px; cursor:none; border:none; transition:all 0.25s; }
+.btn-wizard-back { background:transparent; color:var(--gray); border:1.5px solid rgba(255,255,255,0.1); }
+.btn-wizard-back:hover { border-color:rgba(255,255,255,0.3); color:var(--white); }
+.btn-wizard-next { background:var(--teal); color:var(--navy); }
+.btn-wizard-next:hover { background:var(--teal2); transform:translateY(-2px); box-shadow:0 8px 28px rgba(0,184,169,0.3); }
+.btn-wizard-next:disabled { opacity:0.4; cursor:not-allowed; transform:none; box-shadow:none; }
+
+/* Live estimator sidebar */
+.cotizador-layout { display:grid; grid-template-columns:1fr 340px; gap:48px; align-items:start; }
+.estimator-panel { background:rgba(13,30,46,0.8); border:1px solid rgba(0,184,169,0.15); border-radius:4px; padding:32px; position:sticky; top:100px; }
+.estimator-panel::before { content:''; position:absolute; top:0; left:0; right:0; height:2px; background:linear-gradient(90deg,var(--teal),var(--teal2)); border-radius:4px 4px 0 0; }
+.estimator-label { font-family:var(--font-mono); font-size:0.6rem; letter-spacing:0.2em; text-transform:uppercase; color:var(--teal); margin-bottom:20px; }
+.estimator-price { font-family:var(--font-display); font-size:3rem; color:var(--white); letter-spacing:0.02em; line-height:1; margin-bottom:6px; transition:all 0.4s; }
+.estimator-price-note { font-size:0.78rem; color:var(--gray2); margin-bottom:24px; }
+.estimator-items { display:flex; flex-direction:column; gap:8px; margin-bottom:24px; border-top:1px solid rgba(255,255,255,0.06); padding-top:16px; }
+.est-item { display:flex; justify-content:space-between; align-items:center; font-size:0.82rem; color:var(--gray); }
+.est-item span:last-child { font-family:var(--font-mono); color:var(--white); font-size:0.78rem; }
+.est-divider { height:1px; background:rgba(255,255,255,0.06); margin:8px 0; }
+.est-total-row { display:flex; justify-content:space-between; align-items:center; }
+.est-total-label { font-family:var(--font-mono); font-size:0.65rem; letter-spacing:0.15em; text-transform:uppercase; color:var(--teal); }
+.est-total-val { font-family:var(--font-display); font-size:1.6rem; color:var(--teal); }
+.estimator-time { display:flex; align-items:center; gap:10px; margin-top:16px; padding:12px 16px; background:rgba(0,184,169,0.06); border:1px solid rgba(0,184,169,0.12); border-radius:2px; }
+.est-time-label { font-family:var(--font-mono); font-size:0.6rem; letter-spacing:0.12em; text-transform:uppercase; color:var(--gray2); }
+.est-time-val { font-family:var(--font-display); font-size:1rem; color:var(--white); }
+.estimator-stack { margin-top:20px; }
+.est-stack-label { font-family:var(--font-mono); font-size:0.58rem; letter-spacing:0.15em; text-transform:uppercase; color:var(--gray2); margin-bottom:10px; }
+.stack-pills { display:flex; flex-wrap:wrap; gap:6px; }
+.stack-pill { font-family:var(--font-mono); font-size:0.6rem; letter-spacing:0.08em; padding:4px 10px; background:rgba(0,184,169,0.08); border:1px solid rgba(0,184,169,0.2); border-radius:2px; color:var(--teal); transition:all 0.3s; }
+.complexity-bar { margin-top:20px; }
+.complexity-label { display:flex; justify-content:space-between; font-family:var(--font-mono); font-size:0.58rem; letter-spacing:0.12em; text-transform:uppercase; color:var(--gray2); margin-bottom:8px; }
+.complexity-track { height:4px; background:rgba(255,255,255,0.08); border-radius:2px; overflow:hidden; }
+.complexity-fill { height:100%; background:linear-gradient(90deg,var(--teal),var(--teal2)); border-radius:2px; transition:width 0.6s ease; }
+
+/* Result panel */
+.result-panel { text-align:center; padding:48px 32px; }
+.result-title { font-family:var(--font-display); font-size:2.5rem; letter-spacing:0.04em; margin-bottom:12px; }
+.result-price-big { font-family:var(--font-display); font-size:4rem; color:var(--teal); letter-spacing:0.02em; line-height:1; margin-bottom:8px; }
+.result-time-big { font-size:0.9rem; color:var(--gray); margin-bottom:40px; }
+.result-ctas { display:flex; gap:16px; justify-content:center; flex-wrap:wrap; }
+.btn-cta-agenda { display:inline-flex; align-items:center; gap:10px; background:var(--teal); color:var(--navy); font-family:var(--font-display); font-size:1.15rem; letter-spacing:0.08em; padding:18px 40px; border-radius:2px; text-decoration:none; transition:all 0.25s; cursor:none; border:none; }
+.btn-cta-agenda:hover { background:var(--teal2); transform:translateY(-2px); box-shadow:0 12px 36px rgba(0,184,169,0.35); }
+.btn-cta-propuesta { display:inline-flex; align-items:center; gap:10px; background:transparent; color:var(--white); font-family:var(--font-display); font-size:1.15rem; letter-spacing:0.08em; padding:18px 40px; border-radius:2px; border:1.5px solid rgba(255,255,255,0.2); text-decoration:none; transition:all 0.25s; cursor:none; }
+.btn-cta-propuesta:hover { border-color:var(--teal); color:var(--teal); }
+
+/* ─── TECH STACK SECTION ────────────────────────────── */
+#tecnologias { padding:100px 48px; max-width:1400px; margin:0 auto; }
+.tech-header { text-align:center; margin-bottom:56px; }
+.tech-header .section-label { justify-content:center; }
+.tech-header .section-label::before { display:none; }
+.tech-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(120px,1fr)); gap:2px; background:rgba(0,184,169,0.06); border:1px solid rgba(0,184,169,0.08); }
+.tech-item { background:var(--navy); padding:28px 20px; display:flex; flex-direction:column; align-items:center; gap:10px; transition:background 0.2s; cursor:default; }
+.tech-item:hover { background:rgba(0,184,169,0.05); }
+.tech-item:hover .tech-item-icon { color:var(--teal); }
+.tech-item-icon { font-size:1.6rem; transition:color 0.2s; }
+.tech-item-name { font-family:var(--font-mono); font-size:0.6rem; letter-spacing:0.12em; text-transform:uppercase; color:var(--gray2); text-align:center; }
+
+/* ─── PROCESO ───────────────────────────────────────── */
+#proceso { padding:100px 48px; background:rgba(0,0,0,0.15); border-top:1px solid rgba(0,184,169,0.08); }
+.proceso-wrap { max-width:1100px; margin:0 auto; }
+.proceso-header { text-align:center; margin-bottom:72px; }
+.proceso-header .section-label { justify-content:center; }
+.proceso-header .section-label::before { display:none; }
+.proceso-steps { display:grid; grid-template-columns:repeat(5,1fr); gap:0; position:relative; }
+.proceso-steps::before { content:''; position:absolute; top:28px; left:10%; right:10%; height:1px; background:linear-gradient(90deg,transparent,rgba(0,184,169,0.3),transparent); z-index:0; }
+.proceso-step { display:flex; flex-direction:column; align-items:center; gap:16px; text-align:center; padding:0 16px; position:relative; z-index:1; }
+.proceso-num { width:56px; height:56px; border-radius:50%; background:var(--navy2); border:1.5px solid rgba(0,184,169,0.25); display:flex; align-items:center; justify-content:center; font-family:var(--font-display); font-size:1.4rem; color:var(--teal); transition:all 0.3s; }
+.proceso-step:hover .proceso-num { border-color:var(--teal); box-shadow:0 0 20px rgba(0,184,169,0.25); background:rgba(0,184,169,0.1); }
+.proceso-step-title { font-family:var(--font-display); font-size:1rem; letter-spacing:0.06em; color:var(--white); }
+.proceso-step-desc { font-size:0.78rem; color:var(--gray2); line-height:1.5; }
+
+/* ─── TESTIMONIALES ─────────────────────────────────── */
+#testimoniales { padding:100px 48px; max-width:1400px; margin:0 auto; }
+.test-header { text-align:center; margin-bottom:64px; }
+.test-header .section-label { justify-content:center; }
+.test-header .section-label::before { display:none; }
+.test-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:2px; background:rgba(0,184,169,0.06); border:1px solid rgba(0,184,169,0.08); }
+.test-card { background:var(--navy); padding:40px 32px; transition:background 0.25s; }
+.test-card:hover { background:rgba(0,184,169,0.03); }
+.test-quote { font-size:0.95rem; color:var(--gray); line-height:1.75; margin-bottom:28px; font-style:italic; position:relative; padding-left:20px; }
+.test-quote::before { content:'"'; position:absolute; left:0; top:-4px; font-family:var(--font-display); font-size:2rem; color:var(--teal); line-height:1; opacity:0.6; }
+.test-author { display:flex; align-items:center; gap:14px; }
+.test-avatar { width:40px; height:40px; border-radius:50%; background:linear-gradient(135deg,var(--teal3),var(--navy3)); border:1.5px solid rgba(0,184,169,0.3); display:flex; align-items:center; justify-content:center; font-family:var(--font-display); font-size:1rem; color:var(--teal); flex-shrink:0; }
+.test-name { font-weight:500; font-size:0.9rem; color:var(--white); }
+.test-role { font-family:var(--font-mono); font-size:0.6rem; letter-spacing:0.1em; text-transform:uppercase; color:var(--gray2); margin-top:3px; }
+.test-pkg-badge { margin-left:auto; font-family:var(--font-mono); font-size:0.58rem; letter-spacing:0.1em; text-transform:uppercase; background:rgba(0,184,169,0.08); border:1px solid rgba(0,184,169,0.15); color:var(--teal); padding:4px 10px; border-radius:2px; }
+
+/* ─── MANTENIMIENTO ─────────────────────────────────── */
+#mantenimiento { padding:100px 48px; background:rgba(0,0,0,0.15); border-top:1px solid rgba(0,184,169,0.08); }
+.mant-wrap { max-width:1100px; margin:0 auto; }
+.mant-header { text-align:center; margin-bottom:64px; }
+.mant-header .section-label { justify-content:center; }
+.mant-header .section-label::before { display:none; }
+.mant-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:2px; background:rgba(0,184,169,0.06); border:1px solid rgba(0,184,169,0.08); }
+.mant-card { background:var(--navy); padding:36px 28px; }
+.mant-card:hover { background:rgba(0,184,169,0.03); }
+.mant-plan-name { font-family:var(--font-display); font-size:1.5rem; letter-spacing:0.06em; margin-bottom:4px; }
+.mant-price { font-family:var(--font-display); font-size:2.2rem; color:var(--teal); margin-bottom:4px; }
+.mant-price-period { font-family:var(--font-mono); font-size:0.6rem; letter-spacing:0.12em; color:var(--gray2); text-transform:uppercase; margin-bottom:20px; }
+.mant-features { list-style:none; display:flex; flex-direction:column; gap:9px; }
+.mant-features li { display:flex; align-items:flex-start; gap:10px; font-size:0.83rem; color:var(--gray); line-height:1.4; }
+.mant-features li::before { content:''; width:5px; height:5px; border-radius:50%; flex-shrink:0; margin-top:5px; }
+.mant-card:nth-child(1) .mant-features li::before { background:var(--gray2); }
+.mant-card:nth-child(2) .mant-features li::before { background:var(--teal); }
+.mant-card:nth-child(3) .mant-features li::before { background:var(--orange); }
+.mant-card:nth-child(2) { border-left:1px solid rgba(0,184,169,0.2); border-right:1px solid rgba(0,184,169,0.2); }
+.mant-card:nth-child(2)::before { content:''; display:block; height:2px; background:linear-gradient(90deg,var(--teal),var(--teal2)); margin-bottom:0; position:absolute; top:0; left:0; right:0; }
+.mant-card { position:relative; overflow:hidden; transition:background 0.25s; }
+
+/* ─── FAQ ───────────────────────────────────────────── */
+#faq { padding:100px 48px; max-width:800px; margin:0 auto; }
+.faq-header { text-align:center; margin-bottom:56px; }
+.faq-header .section-label { justify-content:center; }
+.faq-header .section-label::before { display:none; }
+.faq-list { display:flex; flex-direction:column; gap:2px; }
+.faq-item { background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.06); border-radius:3px; overflow:hidden; transition:border-color 0.2s; }
+.faq-item.open { border-color:rgba(0,184,169,0.2); }
+.faq-q { padding:20px 24px; display:flex; justify-content:space-between; align-items:center; cursor:none; gap:16px; }
+.faq-q-text { font-size:0.95rem; font-weight:500; color:var(--white); line-height:1.4; }
+.faq-chevron { width:20px; height:20px; border:1.5px solid rgba(255,255,255,0.2); border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:0.7rem; color:var(--gray); flex-shrink:0; transition:all 0.3s; }
+.faq-item.open .faq-chevron { border-color:var(--teal); color:var(--teal); transform:rotate(180deg); }
+.faq-a { max-height:0; overflow:hidden; transition:max-height 0.4s ease; }
+.faq-item.open .faq-a { max-height:300px; }
+.faq-a-inner { padding:0 24px 20px; font-size:0.88rem; color:var(--gray); line-height:1.7; }
+
+/* ─── CTA FINAL ─────────────────────────────────────── */
+#cta-final { padding:140px 48px; text-align:center; max-width:800px; margin:0 auto; }
+.cta-final-title { font-family:var(--font-display); font-size:clamp(3rem,6vw,5.5rem); line-height:0.95; letter-spacing:0.02em; margin-bottom:24px; }
+.cta-final-title .accent { color:var(--teal); }
+.cta-final-sub { font-size:1rem; color:var(--gray); line-height:1.7; margin-bottom:48px; }
+.cta-final-actions { display:flex; gap:16px; justify-content:center; flex-wrap:wrap; }
+
+/* FOOTER */
+footer { background:rgba(0,0,0,0.3); border-top:1px solid rgba(0,184,169,0.1); padding:40px 48px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:24px; position:relative; z-index:1; }
+.footer-brand-text { font-family:var(--font-display); font-size:1.4rem; letter-spacing:0.08em; color:var(--white); }
+.footer-brand-text span { color:var(--teal); }
+.footer-tagline { font-family:var(--font-mono); font-size:0.6rem; letter-spacing:0.2em; color:var(--gray2); text-transform:uppercase; margin-top:4px; }
+.footer-links { list-style:none; display:flex; gap:28px; flex-wrap:wrap; }
+.footer-links a { font-family:var(--font-mono); font-size:0.65rem; letter-spacing:0.12em; text-transform:uppercase; color:var(--gray2); text-decoration:none; transition:color 0.2s; }
+.footer-links a:hover { color:var(--teal); }
+.footer-copy { font-family:var(--font-mono); font-size:0.6rem; letter-spacing:0.08em; color:var(--gray2); }
+
+/* RESPONSIVE */
+@media (max-width:1024px) {
+  .paquetes-grid { grid-template-columns:1fr 1fr; }
+  .cotizador-layout { grid-template-columns:1fr; }
+  .estimator-panel { position:static; order:-1; }
+  .proceso-steps { grid-template-columns:repeat(3,1fr); row-gap:40px; }
+  .proceso-steps::before { display:none; }
+  .test-grid,.mant-grid { grid-template-columns:1fr; }
+}
+@media (max-width:768px) {
+  nav { padding:16px 24px; }
+  .nav-links { display:none; }
+  #hero,.#paquetes,#cotizador,#tecnologias,#proceso,#testimoniales,#mantenimiento,#faq,#cta-final { padding-left:24px; padding-right:24px; }
+  .paquetes-grid { grid-template-columns:1fr; }
+  .proceso-steps { grid-template-columns:1fr 1fr; }
+  .hero-stats { gap:32px; }
+  .option-grid { grid-template-columns:1fr 1fr; }
+}
+@media (max-width:480px) {
+  .hero-title { font-size:3rem; }
+  .proceso-steps { grid-template-columns:1fr; }
+  .option-grid { grid-template-columns:1fr; }
+  footer { flex-direction:column; align-items:flex-start; }
+}
+</style>
+</head>
+<body>
+
+<div class="cursor" id="cursor"></div>
+<div class="cursor-ring" id="cursorRing"></div>
+<div class="mesh"></div>
+
+<!-- NAV -->
+<nav>
+  <a href="#" class="nav-logo">
+    <div class="nav-logo-text">KRAKEN<span>LABS</span></div>
+  </a>
+  <ul class="nav-links">
+    <li><a href="#paquetes">Paquetes</a></li>
+    <li><a href="#cotizador">Cotizador</a></li>
+    <li><a href="#proceso">Proceso</a></li>
+    <li><a href="#faq">FAQ</a></li>
+  </ul>
+  <a href="https://calendly.com/krakenlabs" target="_blank" class="nav-cta">Agendar llamada</a>
+</nav>
+
+<!-- ─── HERO ─────────────────────────────────────────── -->
+<section id="hero">
+  <div class="hero-eyebrow">Software house · IA & Automatización</div>
+  <h1 class="hero-title">
+    Construimos plataformas<br>
+    digitales <span class="accent">modernas</span><br>
+    <span class="dim">para negocios que</span><br>
+    quieren crecer.
+  </h1>
+  <p class="hero-sub">Sitios web, ecommerce y sistemas personalizados desarrollados con herramientas de nueva generación e ingeniería de nivel enterprise.</p>
+  <div class="hero-tech-badges">
+    <span class="tech-badge"><span class="tech-dot green"></span>Next.js</span>
+    <span class="tech-badge"><span class="tech-dot teal"></span>React</span>
+    <span class="tech-badge"><span class="tech-dot teal"></span>Node.js</span>
+    <span class="tech-badge"><span class="tech-dot orange"></span>AWS</span>
+    <span class="tech-badge"><span class="tech-dot teal"></span>Supabase</span>
+    <span class="tech-badge"><span class="tech-dot green"></span>OpenAI</span>
+    <span class="tech-badge"><span class="tech-dot teal"></span>Stripe</span>
+    <span class="tech-badge"><span class="tech-dot orange"></span>Vercel</span>
+  </div>
+  <div class="hero-actions">
+    <a href="#cotizador" class="btn-primary">Cotizar proyecto →</a>
+    <a href="#paquetes" class="btn-secondary">Ver paquetes</a>
+  </div>
+  <div class="hero-stats">
+    <div class="stat">
+      <div class="stat-num">+<span>40</span></div>
+      <div class="stat-label">Proyectos entregados</div>
+    </div>
+    <div class="stat">
+      <div class="stat-num"><span>3</span>–<span>7</span></div>
+      <div class="stat-label">Días promedio de entrega</div>
+    </div>
+    <div class="stat">
+      <div class="stat-num"><span>98</span>%</div>
+      <div class="stat-label">Satisfacción de clientes</div>
+    </div>
+    <div class="stat">
+      <div class="stat-num"><span>5</span>x</div>
+      <div class="stat-label">Más rápido con IA</div>
+    </div>
+  </div>
+</section>
+
+<!-- ─── PAQUETES ──────────────────────────────────────── -->
+<section id="paquetes">
+  <div class="paquetes-header reveal">
+    <div class="section-label">Paquetes</div>
+    <h2 class="section-title">Elige tu punto de partida.</h2>
+    <p class="section-sub" style="margin:0 auto;">Desde una landing page lista en días hasta un sistema enterprise con IA. Cada paquete incluye código limpio, diseño premium y soporte post-lanzamiento.</p>
+  </div>
+  <div class="paquetes-grid">
+
+    <!-- LAUNCH -->
+    <div class="pkg-card reveal">
+      <div class="pkg-badge-wrap"></div>
+      <div class="pkg-name">Kraken Launch</div>
+      <div class="pkg-price">$6,900 – $11,900</div>
+      <div class="pkg-price-note">MXN · pago único</div>
+      <p class="pkg-ideal">Para negocios locales, doctores, restaurantes, coaches y gimnasios que necesitan presencia digital profesional rápido.</p>
+      <ul class="pkg-features">
+        <li>Landing page moderna y responsive</li>
+        <li>Integración WhatsApp Business</li>
+        <li>Formulario de contacto inteligente</li>
+        <li>Hosting + dominio incluido</li>
+        <li>SEO básico on-page</li>
+        <li>Integración redes sociales</li>
+        <li>Optimización móvil avanzada</li>
+      </ul>
+      <div class="pkg-time">3 a 7 días hábiles</div>
+      <a href="#cotizador" class="pkg-cta pkg-cta-outline">Cotizar Launch →</a>
+    </div>
+
+    <!-- BUSINESS -->
+    <div class="pkg-card featured reveal reveal-delay-1">
+      <div class="pkg-badge-wrap">
+        <span class="pkg-badge">★ Más popular</span>
+      </div>
+      <div class="pkg-name">Kraken Business</div>
+      <div class="pkg-price">$14,000 – $24,000</div>
+      <div class="pkg-price-note">MXN · pago único</div>
+      <p class="pkg-ideal">Para constructoras, despachos, clínicas, agencias y empresas locales que necesitan una web profesional administrable.</p>
+      <ul class="pkg-features">
+        <li>Hasta 6 secciones personalizadas</li>
+        <li>Panel administrable básico (CMS)</li>
+        <li>Blog integrado</li>
+        <li>Google Maps + correos corporativos</li>
+        <li>SEO intermedio + Analytics</li>
+        <li>Optimización de velocidad (Core Web Vitals)</li>
+        <li>Diseño 100% personalizado</li>
+        <li>Certificado SSL + seguridad</li>
+      </ul>
+      <div class="pkg-time">1 a 3 semanas</div>
+      <a href="#cotizador" class="pkg-cta pkg-cta-solid">Cotizar Business →</a>
+    </div>
+
+    <!-- STORE -->
+    <div class="pkg-card reveal reveal-delay-2">
+      <div class="pkg-badge-wrap"></div>
+      <div class="pkg-name">Kraken Store</div>
+      <div class="pkg-price">$22,000 – $45,000</div>
+      <div class="pkg-price-note">MXN · pago único</div>
+      <p class="pkg-ideal">Para marcas DTC, ecommerce de ropa, suplementos, tecnología, pádel y cualquier negocio que vende en línea.</p>
+      <ul class="pkg-features">
+        <li>Ecommerce completo con carrito</li>
+        <li>Pasarela de pagos (Stripe / MercadoPago)</li>
+        <li>Panel de administración avanzado</li>
+        <li>Sistema de cupones y descuentos</li>
+        <li>Meta Pixel + Conversions API</li>
+        <li>Automatizaciones de email básicas</li>
+        <li>Analytics + dashboards de ventas</li>
+        <li>Integración WhatsApp post-compra</li>
+      </ul>
+      <div class="pkg-time">2 a 5 semanas</div>
+      <a href="#cotizador" class="pkg-cta pkg-cta-outline">Cotizar Store →</a>
+    </div>
+
+    <!-- CUSTOM -->
+    <div class="pkg-card reveal reveal-delay-3">
+      <div class="pkg-badge-wrap"></div>
+      <div class="pkg-name">Kraken Custom</div>
+      <div class="pkg-price">Desde $35,000</div>
+      <div class="pkg-price-note">MXN · según alcance</div>
+      <p class="pkg-ideal">Para startups, SaaS, sistemas internos, dashboards empresariales, CRMs e integraciones con IA.</p>
+      <ul class="pkg-features">
+        <li>Desarrollo completamente a medida</li>
+        <li>APIs REST/GraphQL propias</li>
+        <li>Dashboards y reportes avanzados</li>
+        <li>Automatizaciones con n8n / Zapier</li>
+        <li>Integración de modelos IA (OpenAI)</li>
+        <li>Sistemas administrativos internos</li>
+        <li>CRM / ERP a medida</li>
+        <li>Arquitectura escalable en cloud</li>
+      </ul>
+      <div class="pkg-time">4 a 12 semanas</div>
+      <a href="#cotizador" class="pkg-cta pkg-cta-outline">Cotizar Custom →</a>
+    </div>
+
+  </div>
+</section>
+
+<!-- ─── COTIZADOR ─────────────────────────────────────── -->
+<section id="cotizador">
+  <div class="cotizador-wrap">
+    <div class="cotizador-header reveal">
+      <div class="section-label">Cotizador inteligente</div>
+      <h2 class="section-title">¿Cuánto cuesta tu proyecto?</h2>
+      <p class="section-sub" style="margin:0 auto;">Selecciona tus necesidades y obtén un estimado en tiempo real. Sin compromisos — solo claridad.</p>
+    </div>
+
+    <div class="cotizador-layout reveal">
+      <!-- WIZARD MAIN -->
+      <div>
+        <!-- PROGRESS -->
+        <div class="wizard-progress" id="wizardProgress">
+          <div class="wizard-step-dot active" data-step="0">
+            <div class="step-circle">1</div>
+            <div class="step-label">Tipo</div>
+          </div>
+          <div class="wizard-step-dot" data-step="1">
+            <div class="step-circle">2</div>
+            <div class="step-label">Contenido</div>
+          </div>
+          <div class="wizard-step-dot" data-step="2">
+            <div class="step-circle">3</div>
+            <div class="step-label">Funciones</div>
+          </div>
+          <div class="wizard-step-dot" data-step="3">
+            <div class="step-circle">4</div>
+            <div class="step-label">Extras</div>
+          </div>
+          <div class="wizard-step-dot" data-step="4">
+            <div class="step-circle">5</div>
+            <div class="step-label">Urgencia</div>
+          </div>
+        </div>
+
+        <!-- STEP 0: Tipo de proyecto -->
+        <div class="wizard-panel active" id="panel-0">
+          <div class="wizard-question">¿Qué tipo de proyecto necesitas?</div>
+          <div class="wizard-hint">Esto define el stack tecnológico y el alcance base del proyecto.</div>
+          <div class="option-grid">
+            <div class="opt-card" data-step="0" data-value="landing" data-price="6900" data-time="5">
+              <div class="opt-icon">⚡</div>
+              <div class="opt-name">Landing Page</div>
+              <div class="opt-sub">Una página enfocada en conversión</div>
+              <div class="opt-price">desde $6,900</div>
+            </div>
+            <div class="opt-card" data-step="0" data-value="sitio" data-price="14000" data-time="14">
+              <div class="opt-icon">🏢</div>
+              <div class="opt-name">Sitio Corporativo</div>
+              <div class="opt-sub">Varias secciones y páginas</div>
+              <div class="opt-price">desde $14,000</div>
+            </div>
+            <div class="opt-card" data-step="0" data-value="ecommerce" data-price="22000" data-time="21">
+              <div class="opt-icon">🛒</div>
+              <div class="opt-name">Ecommerce</div>
+              <div class="opt-sub">Tienda en línea completa</div>
+              <div class="opt-price">desde $22,000</div>
+            </div>
+            <div class="opt-card" data-step="0" data-value="sistema" data-price="35000" data-time="35">
+              <div class="opt-icon">⚙️</div>
+              <div class="opt-name">Sistema / SaaS</div>
+              <div class="opt-sub">Dashboard, CRM, app web</div>
+              <div class="opt-price">desde $35,000</div>
+            </div>
+          </div>
+          <div class="wizard-nav">
+            <div></div>
+            <button class="btn-wizard btn-wizard-next" onclick="nextStep()" disabled id="next-0">Siguiente →</button>
+          </div>
+        </div>
+
+        <!-- STEP 1: Contenido / Páginas -->
+        <div class="wizard-panel" id="panel-1">
+          <div class="wizard-question">¿Cuántas páginas o secciones necesitas?</div>
+          <div class="wizard-hint">Más páginas implica más diseño, copy y desarrollo.</div>
+          <div class="option-grid">
+            <div class="opt-card" data-step="1" data-value="1" data-price="0" data-time="0">
+              <div class="opt-icon">📄</div>
+              <div class="opt-name">1 página</div>
+              <div class="opt-sub">Landing page única</div>
+              <div class="opt-price">incluido</div>
+            </div>
+            <div class="opt-card" data-step="1" data-value="3" data-price="3000" data-time="5">
+              <div class="opt-icon">📋</div>
+              <div class="opt-name">2–4 páginas</div>
+              <div class="opt-sub">Inicio, Servicios, Contacto</div>
+              <div class="opt-price">+ $3,000</div>
+            </div>
+            <div class="opt-card" data-step="1" data-value="6" data-price="7000" data-time="10">
+              <div class="opt-icon">📚</div>
+              <div class="opt-name">5–8 páginas</div>
+              <div class="opt-sub">Sitio completo con blog</div>
+              <div class="opt-price">+ $7,000</div>
+            </div>
+            <div class="opt-card" data-step="1" data-value="10" data-price="14000" data-time="18">
+              <div class="opt-icon">🗂️</div>
+              <div class="opt-name">9+ páginas</div>
+              <div class="opt-sub">Portal o plataforma grande</div>
+              <div class="opt-price">+ $14,000</div>
+            </div>
+          </div>
+          <div class="wizard-nav">
+            <button class="btn-wizard btn-wizard-back" onclick="prevStep()">← Atrás</button>
+            <button class="btn-wizard btn-wizard-next" onclick="nextStep()" disabled id="next-1">Siguiente →</button>
+          </div>
+        </div>
+
+        <!-- STEP 2: Funciones clave -->
+        <div class="wizard-panel" id="panel-2">
+          <div class="wizard-question">¿Qué funciones necesita tu proyecto?</div>
+          <div class="wizard-hint">Selecciona todas las que apliquen. Cada función ajusta el estimado.</div>
+          <div class="toggle-row">
+            <div class="toggle-item" data-extra="admin" data-price="8000" data-time="7" onclick="toggleExtra(this)">
+              <div class="toggle-info">
+                <div class="toggle-name">Panel de administración (CMS)</div>
+                <div class="toggle-desc">Edita contenido sin código desde un dashboard</div>
+              </div>
+              <div style="display:flex;align-items:center;gap:12px;">
+                <span class="toggle-price-tag">+ $8,000</span>
+                <div class="toggle-switch"></div>
+              </div>
+            </div>
+            <div class="toggle-item" data-extra="pagos" data-price="6000" data-time="5" onclick="toggleExtra(this)">
+              <div class="toggle-info">
+                <div class="toggle-name">Pasarela de pagos</div>
+                <div class="toggle-desc">Stripe, MercadoPago o Conekta integrado</div>
+              </div>
+              <div style="display:flex;align-items:center;gap:12px;">
+                <span class="toggle-price-tag">+ $6,000</span>
+                <div class="toggle-switch"></div>
+              </div>
+            </div>
+            <div class="toggle-item" data-extra="auth" data-price="5000" data-time="5" onclick="toggleExtra(this)">
+              <div class="toggle-info">
+                <div class="toggle-name">Sistema de usuarios / login</div>
+                <div class="toggle-desc">Registro, autenticación, perfiles y roles</div>
+              </div>
+              <div style="display:flex;align-items:center;gap:12px;">
+                <span class="toggle-price-tag">+ $5,000</span>
+                <div class="toggle-switch"></div>
+              </div>
+            </div>
+            <div class="toggle-item" data-extra="api" data-price="9000" data-time="8" onclick="toggleExtra(this)">
+              <div class="toggle-info">
+                <div class="toggle-name">API REST o GraphQL propia</div>
+                <div class="toggle-desc">Backend escalable con endpoints documentados</div>
+              </div>
+              <div style="display:flex;align-items:center;gap:12px;">
+                <span class="toggle-price-tag">+ $9,000</span>
+                <div class="toggle-switch"></div>
+              </div>
+            </div>
+          </div>
+          <div class="wizard-nav">
+            <button class="btn-wizard btn-wizard-back" onclick="prevStep()">← Atrás</button>
+            <button class="btn-wizard btn-wizard-next" onclick="nextStep()" id="next-2">Siguiente →</button>
+          </div>
+        </div>
+
+        <!-- STEP 3: Extras -->
+        <div class="wizard-panel" id="panel-3">
+          <div class="wizard-question">¿Necesitas servicios adicionales?</div>
+          <div class="wizard-hint">Potencia tu proyecto con automatizaciones, IA y estrategia digital.</div>
+          <div class="toggle-row">
+            <div class="toggle-item" data-extra="ia" data-price="12000" data-time="10" onclick="toggleExtra(this)">
+              <div class="toggle-info">
+                <div class="toggle-name">Integración IA (chatbot, recomendaciones)</div>
+                <div class="toggle-desc">OpenAI, Claude u otros modelos conectados a tu producto</div>
+              </div>
+              <div style="display:flex;align-items:center;gap:12px;">
+                <span class="toggle-price-tag">+ $12,000</span>
+                <div class="toggle-switch"></div>
+              </div>
+            </div>
+            <div class="toggle-item" data-extra="auto" data-price="7000" data-time="5" onclick="toggleExtra(this)">
+              <div class="toggle-info">
+                <div class="toggle-name">Automatizaciones (n8n / Zapier / Make)</div>
+                <div class="toggle-desc">Flujos de email, notificaciones y procesos automáticos</div>
+              </div>
+              <div style="display:flex;align-items:center;gap:12px;">
+                <span class="toggle-price-tag">+ $7,000</span>
+                <div class="toggle-switch"></div>
+              </div>
+            </div>
+            <div class="toggle-item" data-extra="seo" data-price="5000" data-time="3" onclick="toggleExtra(this)">
+              <div class="toggle-info">
+                <div class="toggle-name">SEO avanzado + estrategia de contenido</div>
+                <div class="toggle-desc">Investigación de palabras clave, optimización técnica y plan editorial</div>
+              </div>
+              <div style="display:flex;align-items:center;gap:12px;">
+                <span class="toggle-price-tag">+ $5,000</span>
+                <div class="toggle-switch"></div>
+              </div>
+            </div>
+            <div class="toggle-item" data-extra="branding" data-price="8000" data-time="7" onclick="toggleExtra(this)">
+              <div class="toggle-info">
+                <div class="toggle-name">Branding completo (logo, colores, tipografía)</div>
+                <div class="toggle-desc">Manual de marca + assets listos para digital e impresión</div>
+              </div>
+              <div style="display:flex;align-items:center;gap:12px;">
+                <span class="toggle-price-tag">+ $8,000</span>
+                <div class="toggle-switch"></div>
+              </div>
+            </div>
+            <div class="toggle-item" data-extra="mant" data-price="2500" data-time="0" onclick="toggleExtra(this)">
+              <div class="toggle-info">
+                <div class="toggle-name">Mantenimiento mensual incluido</div>
+                <div class="toggle-desc">Actualizaciones, backups, soporte y mejoras continuas</div>
+              </div>
+              <div style="display:flex;align-items:center;gap:12px;">
+                <span class="toggle-price-tag">+ $2,500/mes</span>
+                <div class="toggle-switch"></div>
+              </div>
+            </div>
+          </div>
+          <div class="wizard-nav">
+            <button class="btn-wizard btn-wizard-back" onclick="prevStep()">← Atrás</button>
+            <button class="btn-wizard btn-wizard-next" onclick="nextStep()" id="next-3">Siguiente →</button>
+          </div>
+        </div>
+
+        <!-- STEP 4: Urgencia -->
+        <div class="wizard-panel" id="panel-4">
+          <div class="wizard-question">¿Cuál es la urgencia del proyecto?</div>
+          <div class="wizard-hint">La velocidad de entrega afecta la priorización del equipo y los tiempos de desarrollo.</div>
+          <div class="option-grid">
+            <div class="opt-card" data-step="4" data-value="normal" data-price="0" data-time="0">
+              <div class="opt-icon">🗓️</div>
+              <div class="opt-name">Sin prisa</div>
+              <div class="opt-sub">Tiempo estándar de entrega</div>
+              <div class="opt-price">sin costo extra</div>
+            </div>
+            <div class="opt-card" data-step="4" data-value="pronto" data-price="3000" data-time="-5">
+              <div class="opt-icon">⚡</div>
+              <div class="opt-name">Quiero avanzar pronto</div>
+              <div class="opt-sub">Inicio en menos de 1 semana</div>
+              <div class="opt-price">+ $3,000</div>
+            </div>
+            <div class="opt-card" data-step="4" data-value="urgente" data-price="8000" data-time="-10">
+              <div class="opt-icon">🚀</div>
+              <div class="opt-name">Urgente</div>
+              <div class="opt-sub">Máxima prioridad del equipo</div>
+              <div class="opt-price">+ $8,000</div>
+            </div>
+          </div>
+
+          <div class="wizard-nav">
+            <button class="btn-wizard btn-wizard-back" onclick="prevStep()">← Atrás</button>
+            <button class="btn-wizard btn-wizard-next" onclick="showResult()" disabled id="next-4">Ver mi cotización →</button>
+          </div>
+        </div>
+
+        <!-- RESULT PANEL -->
+        <div class="wizard-panel" id="panel-result">
+          <div class="result-panel">
+            <div class="wizard-question" style="text-align:center;margin-bottom:8px;">Tu estimado de proyecto</div>
+            <div style="font-size:0.82rem;color:var(--gray);margin-bottom:32px;">Basado en tus selecciones · Los precios son referenciales</div>
+            <div class="result-price-big" id="result-price">$0</div>
+            <div class="result-time-big" id="result-time">Tiempo estimado: — días hábiles</div>
+            <div style="height:1px;background:rgba(255,255,255,0.06);margin:32px 0;"></div>
+            <div style="margin-bottom:40px;">
+              <div style="font-family:var(--font-mono);font-size:0.62rem;letter-spacing:0.15em;text-transform:uppercase;color:var(--gray2);margin-bottom:16px;">Stack recomendado</div>
+              <div class="stack-pills" id="result-stack" style="justify-content:center;gap:8px;"></div>
+            </div>
+            <div class="result-ctas">
+              <a href="https://calendly.com/krakenlabs" target="_blank" class="btn-cta-agenda">📅 Agendar llamada</a>
+              <a href="mailto:arturo@krakenlabs.mx" class="btn-cta-propuesta">✉️ Solicitar propuesta</a>
+            </div>
+            <div style="margin-top:24px;">
+              <button onclick="resetWizard()" style="background:none;border:none;color:var(--gray2);font-family:var(--font-mono);font-size:0.65rem;letter-spacing:0.1em;text-transform:uppercase;cursor:none;text-decoration:underline;text-underline-offset:3px;">← Recotizar</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- LIVE ESTIMATOR SIDEBAR -->
+      <div class="estimator-panel" id="estimatorPanel">
+        <div class="estimator-label">Estimado en tiempo real</div>
+        <div class="estimator-price" id="estPrice">$6,900</div>
+        <div class="estimator-price-note">MXN · precio base</div>
+        <div class="estimator-items" id="estItems">
+          <div class="est-item"><span>Selecciona opciones...</span><span></span></div>
+        </div>
+        <div class="est-divider"></div>
+        <div class="est-total-row">
+          <span class="est-total-label">Total estimado</span>
+          <span class="est-total-val" id="estTotal">$6,900</span>
+        </div>
+        <div class="estimator-time" id="estTime">
+          <div>
+            <div class="est-time-label">Tiempo estimado</div>
+            <div class="est-time-val">5–7 días</div>
+          </div>
+        </div>
+        <div class="complexity-bar">
+          <div class="complexity-label"><span>Complejidad</span><span id="complexityLabel">Baja</span></div>
+          <div class="complexity-track"><div class="complexity-fill" id="complexityFill" style="width:15%"></div></div>
+        </div>
+        <div class="estimator-stack">
+          <div class="est-stack-label">Stack sugerido</div>
+          <div class="stack-pills" id="stackPills">
+            <span class="stack-pill">Next.js</span>
+            <span class="stack-pill">Tailwind</span>
+            <span class="stack-pill">Vercel</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ─── TECNOLOGÍAS ───────────────────────────────────── -->
+<section id="tecnologias">
+  <div class="tech-header reveal">
+    <div class="section-label">Stack tecnológico</div>
+    <h2 class="section-title">Herramientas de nueva generación.</h2>
+    <p class="section-sub" style="margin:0 auto;">Usamos el mismo stack que las mejores startups del mundo para darte velocidad, escalabilidad y resultados medibles.</p>
+  </div>
+  <div class="tech-grid reveal">
+    <div class="tech-item"><div class="tech-item-icon">⚛️</div><div class="tech-item-name">React</div></div>
+    <div class="tech-item"><div class="tech-item-icon">▲</div><div class="tech-item-name">Next.js</div></div>
+    <div class="tech-item"><div class="tech-item-icon">🔷</div><div class="tech-item-name">TypeScript</div></div>
+    <div class="tech-item"><div class="tech-item-icon">🟩</div><div class="tech-item-name">Node.js</div></div>
+    <div class="tech-item"><div class="tech-item-icon">🐘</div><div class="tech-item-name">PostgreSQL</div></div>
+    <div class="tech-item"><div class="tech-item-icon">⚡</div><div class="tech-item-name">Supabase</div></div>
+    <div class="tech-item"><div class="tech-item-icon">☁️</div><div class="tech-item-name">AWS</div></div>
+    <div class="tech-item"><div class="tech-item-icon">🔺</div><div class="tech-item-name">Vercel</div></div>
+    <div class="tech-item"><div class="tech-item-icon">💳</div><div class="tech-item-name">Stripe</div></div>
+    <div class="tech-item"><div class="tech-item-icon">🤖</div><div class="tech-item-name">OpenAI</div></div>
+    <div class="tech-item"><div class="tech-item-icon">🔄</div><div class="tech-item-name">n8n</div></div>
+    <div class="tech-item"><div class="tech-item-icon">📊</div><div class="tech-item-name">Analytics</div></div>
+  </div>
+</section>
+
+<!-- ─── PROCESO ───────────────────────────────────────── -->
+<section id="proceso">
+  <div class="proceso-wrap">
+    <div class="proceso-header reveal">
+      <div class="section-label">Cómo trabajamos</div>
+      <h2 class="section-title">Del brief al deploy.</h2>
+      <p class="section-sub" style="margin:0 auto;">Proceso simple y transparente. Sin burocracia, sin sorpresas. Solo resultados.</p>
+    </div>
+    <div class="proceso-steps reveal">
+      <div class="proceso-step">
+        <div class="proceso-num">01</div>
+        <div class="proceso-step-title">Brief & Discovery</div>
+        <div class="proceso-step-desc">Llamada de 30 min para entender tu negocio, objetivos y audiencia.</div>
+      </div>
+      <div class="proceso-step">
+        <div class="proceso-num">02</div>
+        <div class="proceso-step-title">Propuesta & Alcance</div>
+        <div class="proceso-step-desc">Entregamos propuesta detallada con timelines, precios y stack en 24 hrs.</div>
+      </div>
+      <div class="proceso-step">
+        <div class="proceso-num">03</div>
+        <div class="proceso-step-title">Diseño UI/UX</div>
+        <div class="proceso-step-desc">Prototipo interactivo en Figma. Iteras hasta que quede perfecto.</div>
+      </div>
+      <div class="proceso-step">
+        <div class="proceso-num">04</div>
+        <div class="proceso-step-title">Desarrollo & QA</div>
+        <div class="proceso-step-desc">Código limpio, pruebas end-to-end y revisiones continuas con acceso al repo.</div>
+      </div>
+      <div class="proceso-step">
+        <div class="proceso-num">05</div>
+        <div class="proceso-step-title">Deploy & Soporte</div>
+        <div class="proceso-step-desc">Lanzamiento en producción + 30 días de soporte incluido post-entrega.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ─── TESTIMONIALES ─────────────────────────────────── -->
+<section id="testimoniales">
+  <div class="test-header reveal">
+    <div class="section-label">Clientes</div>
+    <h2 class="section-title">Lo que dicen quienes ya crecieron.</h2>
+  </div>
+  <div class="test-grid reveal">
+    <div class="test-card">
+      <p class="test-quote">KrakenLabs entregó nuestro ecommerce en 3 semanas. El diseño supera lo que esperábamos y las ventas en línea incrementaron 40% el primer mes.</p>
+      <div class="test-author">
+        <div class="test-avatar">RS</div>
+        <div>
+          <div class="test-name">Ricardo S.</div>
+          <div class="test-role">Founder · Suplementos MX</div>
+        </div>
+        <span class="test-pkg-badge">Kraken Store</span>
+      </div>
+    </div>
+    <div class="test-card">
+      <p class="test-quote">Trabajamos con tres agencias antes. Ninguna tan técnica, tan rápida y con tan buen ojo para diseño. Nuestro sitio corporativo quedó premium.</p>
+      <div class="test-author">
+        <div class="test-avatar">ML</div>
+        <div>
+          <div class="test-name">María L.</div>
+          <div class="test-role">Directora · Despacho Legal CDMX</div>
+        </div>
+        <span class="test-pkg-badge">Kraken Business</span>
+      </div>
+    </div>
+    <div class="test-card">
+      <p class="test-quote">El sistema que construyeron automatizó el 70% de nuestro proceso de onboarding. ROI recuperado en menos de 2 meses. Excepcional.</p>
+      <div class="test-author">
+        <div class="test-avatar">AV</div>
+        <div>
+          <div class="test-name">Andrés V.</div>
+          <div class="test-role">CTO · Startup Fintech</div>
+        </div>
+        <span class="test-pkg-badge">Kraken Custom</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ─── MANTENIMIENTO ─────────────────────────────────── -->
+<section id="mantenimiento">
+  <div class="mant-wrap">
+    <div class="mant-header reveal">
+      <div class="section-label">Mantenimiento mensual</div>
+      <h2 class="section-title">Tu sitio, siempre actualizado.</h2>
+      <p class="section-sub" style="margin:0 auto;">Un producto digital sin mantenimiento es un producto que se deteriora. Nuestros planes keep your stack en forma.</p>
+    </div>
+    <div class="mant-grid reveal">
+      <div class="mant-card">
+        <div class="mant-plan-name">Básico</div>
+        <div class="mant-price">$1,500</div>
+        <div class="mant-price-period">MXN / mes</div>
+        <ul class="mant-features">
+          <li>Actualizaciones de contenido (2/mes)</li>
+          <li>Backups semanales automáticos</li>
+          <li>Monitoreo de uptime 24/7</li>
+          <li>Soporte por WhatsApp</li>
+          <li>Tiempo de respuesta: 48 hrs</li>
+        </ul>
+      </div>
+      <div class="mant-card">
+        <div class="mant-plan-name">Pro</div>
+        <div class="mant-price">$2,500</div>
+        <div class="mant-price-period">MXN / mes</div>
+        <ul class="mant-features">
+          <li>Actualizaciones ilimitadas de contenido</li>
+          <li>Backups diarios + redundancia</li>
+          <li>Optimización de velocidad mensual</li>
+          <li>Reporte de analytics mensual</li>
+          <li>1 mejora pequeña incluida/mes</li>
+          <li>Soporte prioritario: 12 hrs</li>
+        </ul>
+      </div>
+      <div class="mant-card">
+        <div class="mant-plan-name">Enterprise</div>
+        <div class="mant-price">$5,500</div>
+        <div class="mant-price-period">MXN / mes</div>
+        <ul class="mant-features">
+          <li>Todo lo de Pro incluido</li>
+          <li>4 hrs de desarrollo mensual</li>
+          <li>Reunión mensual de estrategia</li>
+          <li>SEO técnico continuo</li>
+          <li>A/B testing y CRO</li>
+          <li>Soporte urgente: 4 hrs</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ─── FAQ ───────────────────────────────────────────── -->
+<section id="faq">
+  <div class="faq-header reveal">
+    <div class="section-label">Preguntas frecuentes</div>
+    <h2 class="section-title">Todo lo que necesitas saber.</h2>
+  </div>
+  <div class="faq-list reveal">
+    <div class="faq-item">
+      <div class="faq-q" onclick="toggleFaq(this)">
+        <span class="faq-q-text">¿Cuánto tarda realmente una Landing Page?</span>
+        <div class="faq-chevron">▾</div>
+      </div>
+      <div class="faq-a"><div class="faq-a-inner">Las landing pages del paquete Kraken Launch las entregamos en 3 a 7 días hábiles desde que aprobamos el brief y recibes el primer pago. Usamos herramientas de IA para diseño y desarrollo acelerado sin sacrificar calidad.</div></div>
+    </div>
+    <div class="faq-item">
+      <div class="faq-q" onclick="toggleFaq(this)">
+        <span class="faq-q-text">¿Trabajo con mi propia marca o me diseñan desde cero?</span>
+        <div class="faq-chevron">▾</div>
+      </div>
+      <div class="faq-a"><div class="faq-a-inner">Ambas opciones. Si ya tienes marca establecida, la usamos. Si no, puedes agregar el paquete de branding y te entregamos identidad completa: logo, colores, tipografía y manual de uso antes de empezar el sitio.</div></div>
+    </div>
+    <div class="faq-item">
+      <div class="faq-q" onclick="toggleFaq(this)">
+        <span class="faq-q-text">¿Puedo pagar en parcialidades?</span>
+        <div class="faq-chevron">▾</div>
+      </div>
+      <div class="faq-a"><div class="faq-a-inner">Sí. El esquema estándar es 50% para iniciar y 50% al entregar. En proyectos mayores a $30,000 MXN podemos estructurar un plan de 3 pagos: 40% – 30% – 30% por entregables. Aceptamos transferencia, tarjeta y MercadoPago.</div></div>
+    </div>
+    <div class="faq-item">
+      <div class="faq-q" onclick="toggleFaq(this)">
+        <span class="faq-q-text">¿Qué pasa si necesito cambios después de la entrega?</span>
+        <div class="faq-chevron">▾</div>
+      </div>
+      <div class="faq-a"><div class="faq-a-inner">Todos los proyectos incluyen 30 días de soporte post-lanzamiento sin costo. Cambios menores (texto, colores, imágenes) están incluidos. Para nuevas funcionalidades, cotizamos por separado o te ofrecemos un plan de mantenimiento mensual.</div></div>
+    </div>
+    <div class="faq-item">
+      <div class="faq-q" onclick="toggleFaq(this)">
+        <span class="faq-q-text">¿Pueden hacer proyectos para clientes en EUA o España?</span>
+        <div class="faq-chevron">▾</div>
+      </div>
+      <div class="faq-a"><div class="faq-a-inner">Sí, trabajamos con clientes en LATAM, EUA y España. Emitimos facturas en MXN o USD según se requiera. La comunicación puede ser en español o inglés y nos adaptamos a zonas horarias distintas.</div></div>
+    </div>
+    <div class="faq-item">
+      <div class="faq-q" onclick="toggleFaq(this)">
+        <span class="faq-q-text">¿El cotizador da el precio final?</span>
+        <div class="faq-chevron">▾</div>
+      </div>
+      <div class="faq-a"><div class="faq-a-inner">El cotizador es una estimación referencial basada en tus selecciones. El precio final se define en la propuesta formal, una vez que tengamos una llamada de discovery para entender el alcance exacto. La estimación suele estar muy cerca del precio real.</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ─── CTA FINAL ─────────────────────────────────────── -->
+<section id="cta-final">
+  <div class="reveal">
+    <div class="section-label" style="justify-content:center;">
+      <span>¿Listo para construir?</span>
+    </div>
+    <h2 class="cta-final-title">Tu próxima<br>plataforma empieza<br>con una <span class="accent">llamada.</span></h2>
+    <p class="cta-final-sub">30 minutos. Sin compromisos. Solo una conversación para entender qué necesitas y cómo podemos ayudarte a construirlo más rápido de lo que imaginas.</p>
+    <div class="cta-final-actions">
+      <a href="https://calendly.com/krakenlabs" target="_blank" class="btn-primary">📅 Agendar llamada gratuita →</a>
+      <a href="mailto:arturo@krakenlabs.mx" class="btn-secondary">✉️ Escribir por email</a>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div>
+    <div class="footer-brand-text">KRAKEN<span>LABS</span></div>
+    <div class="footer-tagline">Human After All</div>
+  </div>
+  <ul class="footer-links">
+    <li><a href="#paquetes">Paquetes</a></li>
+    <li><a href="#cotizador">Cotizador</a></li>
+    <li><a href="#proceso">Proceso</a></li>
+    <li><a href="https://padelroar.com" target="_blank">Padel Roar</a></li>
+  </ul>
+  <div class="footer-copy">© 2025 KrakenLabs · arturo@krakenlabs.mx</div>
+</footer>
+
+<script>
+// CURSOR
+const cursor = document.getElementById('cursor');
+const ring = document.getElementById('cursorRing');
+let mx=0,my=0,rx=0,ry=0;
+document.addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY;});
+function animCursor(){cursor.style.left=mx+'px';cursor.style.top=my+'px';rx+=(mx-rx)*0.12;ry+=(my-ry)*0.12;ring.style.left=rx+'px';ring.style.top=ry+'px';requestAnimationFrame(animCursor);}
+animCursor();
+
+// SCROLL REVEAL
+const reveals=document.querySelectorAll('.reveal');
+const io=new IntersectionObserver(entries=>{entries.forEach(e=>{if(e.isIntersecting){e.target.classList.add('visible');io.unobserve(e.target);}});},{threshold:0.1});
+reveals.forEach(el=>io.observe(el));
+
+// ─── WIZARD STATE ───────────────────────────────────────
+let state = {
+  step: 0,
+  totalSteps: 5,
+  selections: {},
+  extras: {},
+  basePrice: 6900,
+  extraPrice: 0,
+  baseTime: 5,
+  extraTime: 0
+};
+
+function getStackForSelections() {
+  const s = state.selections;
+  let stack = ['Next.js','Tailwind','Vercel'];
+  if(s[0]==='ecommerce') stack = ['Next.js','Stripe','Supabase','Vercel'];
+  if(s[0]==='sistema') stack = ['React','Node.js','PostgreSQL','AWS'];
+  if(state.extras.ia) stack.push('OpenAI');
+  if(state.extras.auto) stack.push('n8n');
+  if(state.extras.pagos && !stack.includes('Stripe')) stack.push('Stripe');
+  if(state.extras.api) { if(!stack.includes('Node.js')) stack.push('Node.js'); }
+  return stack.slice(0,5);
+}
+
+function getComplexity() {
+  const total = state.basePrice + state.extraPrice;
+  if(total < 15000) return {pct:15, label:'Baja'};
+  if(total < 30000) return {pct:40, label:'Media'};
+  if(total < 60000) return {pct:70, label:'Alta'};
+  return {pct:92, label:'Enterprise'};
+}
+
+function formatPrice(p) {
+  return '$'+p.toLocaleString('es-MX');
+}
+
+function updateEstimator() {
+  const total = state.basePrice + state.extraPrice;
+  const time = Math.max(3, state.baseTime + state.extraTime);
+  const timeEnd = Math.max(5, time + 5);
+
+  document.getElementById('estPrice').textContent = formatPrice(state.basePrice);
+  document.getElementById('estTotal').textContent = formatPrice(total);
+
+  // Items list
+  const items = document.getElementById('estItems');
+  let html = '';
+  const typeNames = {landing:'Landing Page',sitio:'Sitio Corporativo',ecommerce:'Ecommerce',sistema:'Sistema / SaaS'};
+  const pageNames = {'1':'1 página','3':'2–4 páginas','6':'5–8 páginas','10':'9+ páginas'};
+  if(state.selections[0]) html += `<div class="est-item"><span>${typeNames[state.selections[0]]||'Proyecto base'}</span><span>${formatPrice(state.basePrice)}</span></div>`;
+  if(state.selections[1] && state.selections[1]!=='1') {
+    const pagePrices={'3':3000,'6':7000,'10':14000};
+    html += `<div class="est-item"><span>${pageNames[state.selections[1]]}</span><span>+${formatPrice(pagePrices[state.selections[1]]||0)}</span></div>`;
+  }
+  const extraLabels={admin:'Panel CMS',pagos:'Pagos en línea',auth:'Usuarios/Login',api:'API propia',ia:'Integración IA',auto:'Automatizaciones',seo:'SEO Avanzado',branding:'Branding',mant:'Mantenimiento'};
+  const extraPrices={admin:8000,pagos:6000,auth:5000,api:9000,ia:12000,auto:7000,seo:5000,branding:8000,mant:2500};
+  Object.keys(state.extras).forEach(k=>{if(state.extras[k]) html+=`<div class="est-item"><span>${extraLabels[k]||k}</span><span>+${formatPrice(extraPrices[k]||0)}</span></div>`;});
+  if(!html) html = '<div class="est-item"><span style="color:var(--gray2)">Selecciona opciones...</span><span></span></div>';
+  items.innerHTML = html;
+
+  // Time
+  document.getElementById('estTime').innerHTML = `<div><div class="est-time-label">Tiempo estimado</div><div class="est-time-val">${time}–${timeEnd} días hábiles</div></div>`;
+
+  // Complexity
+  const cx = getComplexity();
+  document.getElementById('complexityFill').style.width = cx.pct+'%';
+  document.getElementById('complexityLabel').textContent = cx.label;
+
+  // Stack
+  const stack = getStackForSelections();
+  document.getElementById('stackPills').innerHTML = stack.map(s=>`<span class="stack-pill">${s}</span>`).join('');
+}
+
+function updateProgressDots() {
+  document.querySelectorAll('.wizard-step-dot').forEach((dot,i)=>{
+    dot.classList.remove('active','done');
+    if(i < state.step) dot.classList.add('done');
+    if(i === state.step) dot.classList.add('active');
+  });
+}
+
+function showPanel(idx) {
+  document.querySelectorAll('.wizard-panel').forEach(p=>p.classList.remove('active'));
+  const panel = document.getElementById('panel-'+idx) || document.getElementById('panel-result');
+  if(panel) panel.classList.add('active');
+}
+
+function nextStep() {
+  if(state.step < state.totalSteps - 1) {
+    state.step++;
+    showPanel(state.step);
+    updateProgressDots();
+  }
+}
+function prevStep() {
+  if(state.step > 0) {
+    state.step--;
+    showPanel(state.step);
+    updateProgressDots();
+  }
+}
+
+// Single-select cards (steps 0,1,4)
+document.querySelectorAll('.opt-card[data-step]').forEach(card=>{
+  card.addEventListener('click',()=>{
+    const step = parseInt(card.dataset.step);
+    const price = parseInt(card.dataset.price)||0;
+    const time = parseInt(card.dataset.time)||0;
+
+    // deselect others in same step
+    document.querySelectorAll(`.opt-card[data-step="${step}"]`).forEach(c=>c.classList.remove('selected'));
+    card.classList.add('selected');
+    state.selections[step] = card.dataset.value;
+
+    if(step===0) { state.basePrice=price; state.baseTime=time; }
+    if(step===1) {
+      const pagePrices={'1':0,'3':3000,'6':7000,'10':14000};
+      const pageTimes={'1':0,'3':5,'6':10,'10':18};
+      // remove previous page price/time, add new
+      state.extraPrice = Object.values(state.extras).reduce((acc,v,i)=>acc,0);
+      // recalculate extras only
+      const extraPricesMap={admin:8000,pagos:6000,auth:5000,api:9000,ia:12000,auto:7000,seo:5000,branding:8000,mant:2500};
+      const extraTimesMap={admin:7,pagos:5,auth:5,api:8,ia:10,auto:5,seo:3,branding:7,mant:0};
+      let ep=0,et=0;
+      Object.keys(state.extras).forEach(k=>{if(state.extras[k]){ep+=extraPricesMap[k]||0;et+=extraTimesMap[k]||0;}});
+      ep += pagePrices[card.dataset.value]||0;
+      et += pageTimes[card.dataset.value]||0;
+      state.extraPrice=ep;
+      state.extraTime=et;
+    }
+    if(step===4) {
+      // urgency adjusts time only (and price)
+      const urgPrices={normal:0,pronto:3000,urgente:8000};
+      const urgTimes={normal:0,pronto:-5,urgente:-10};
+      // remove prev urgency if any
+      const prevUrgPrice = state.urgencyPrice||0;
+      const prevUrgTime = state.urgencyTime||0;
+      state.extraPrice = state.extraPrice - prevUrgPrice + (urgPrices[card.dataset.value]||0);
+      state.extraTime = state.extraTime - prevUrgTime + (urgTimes[card.dataset.value]||0);
+      state.urgencyPrice = urgPrices[card.dataset.value]||0;
+      state.urgencyTime = urgTimes[card.dataset.value]||0;
+    }
+
+    const nextBtn = document.getElementById('next-'+step);
+    if(nextBtn) nextBtn.disabled = false;
+    updateEstimator();
+  });
+});
+
+function toggleExtra(el) {
+  el.classList.toggle('toggled');
+  const key = el.dataset.extra;
+  const price = parseInt(el.dataset.price)||0;
+  const time = parseInt(el.dataset.time)||0;
+  if(el.classList.contains('toggled')) {
+    state.extras[key] = true;
+    state.extraPrice += price;
+    state.extraTime += time;
+  } else {
+    state.extras[key] = false;
+    state.extraPrice -= price;
+    state.extraTime -= time;
+  }
+  updateEstimator();
+}
+
+function showResult() {
+  const total = state.basePrice + state.extraPrice;
+  const time = Math.max(3, state.baseTime + state.extraTime);
+  const timeEnd = Math.max(5, time + 5);
+  const stack = getStackForSelections();
+
+  document.getElementById('result-price').textContent = formatPrice(total) + ' MXN';
+  document.getElementById('result-time').textContent = `Tiempo estimado: ${time}–${timeEnd} días hábiles`;
+  document.getElementById('result-stack').innerHTML = stack.map(s=>`<span class="stack-pill">${s}</span>`).join('');
+
+  document.querySelectorAll('.wizard-panel').forEach(p=>p.classList.remove('active'));
+  document.getElementById('panel-result').classList.add('active');
+
+  // Mark all steps done
+  document.querySelectorAll('.wizard-step-dot').forEach(dot=>dot.classList.add('done'));
+}
+
+function resetWizard() {
+  state = {step:0,totalSteps:5,selections:{},extras:{},basePrice:6900,extraPrice:0,baseTime:5,extraTime:0};
+  document.querySelectorAll('.opt-card').forEach(c=>c.classList.remove('selected'));
+  document.querySelectorAll('.toggle-item').forEach(t=>t.classList.remove('toggled'));
+  document.querySelectorAll('.btn-wizard-next').forEach(b=>{ if(b.id!=='next-2'&&b.id!=='next-3') b.disabled=true; });
+  showPanel(0);
+  updateProgressDots();
+  updateEstimator();
+}
+
+// STEP 2 and 3 are toggles, always allow next
+document.getElementById('next-2').disabled = false;
+document.getElementById('next-3').disabled = false;
+
+// FAQ
+function toggleFaq(el) {
+  const item = el.closest('.faq-item');
+  const wasOpen = item.classList.contains('open');
+  document.querySelectorAll('.faq-item').forEach(i=>i.classList.remove('open'));
+  if(!wasOpen) item.classList.add('open');
+}
+
+// Nav scroll active
+const sections2 = document.querySelectorAll('section[id]');
+const navLinks2 = document.querySelectorAll('.nav-links a');
+window.addEventListener('scroll',()=>{
+  let current='';
+  sections2.forEach(s=>{if(window.scrollY>=s.offsetTop-140) current=s.id;});
+  navLinks2.forEach(a=>{a.style.color=a.getAttribute('href')==='#'+current?'var(--teal)':'';});
+});
+
+updateEstimator();
+</script>
+</body>
+</html>

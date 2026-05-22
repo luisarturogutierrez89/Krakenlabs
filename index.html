@@ -694,6 +694,26 @@
     line-height: 1.6;
   }
 
+  .service-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 14px;
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--teal);
+    text-decoration: none;
+    opacity: 0;
+    transform: translateY(4px);
+    transition: opacity 0.25s, transform 0.25s, gap 0.2s;
+  }
+  .service-link::after { content: '→'; transition: transform 0.2s; }
+  .service-item:hover .service-link { opacity: 1; transform: translateY(0); }
+  .service-link:hover { gap: 10px; }
+  .service-link:hover::after { transform: translateX(3px); }
+
   /* ── PADEL CTA SECTION ──────────────────────────────── */
   #padel {
     padding: 120px 48px;
@@ -980,6 +1000,7 @@
         <div class="service-tag">Frontend</div>
         <div class="service-name">Web Development</div>
         <div class="service-desc">React, Vue, Next.js. Sitios y aplicaciones web modernas y escalables.</div>
+        <a href="krakenlabs-paquetes.html" class="service-link">Ver paquetes y precios</a>
       </div>
       <div class="service-item reveal reveal-delay-2">
         <div class="service-tag">Infrastructure</div>
@@ -1161,9 +1182,9 @@
       </p>
     </div>
     <div>
-      <a href="https://padeltechnologies.co" target="_blank" class="btn-padel">
+      <a href="https://padelroar.com" target="_blank" class="btn-padel">
         VISITAR SITIO
-        <small>padeltechnologies.co</small>
+        <small>padelroar.com</small>
       </a>
     </div>
   </div>
@@ -1182,7 +1203,7 @@
     <li><a href="#servicios">Servicios</a></li>
     <li><a href="#agenda">Agenda</a></li>
     <li><a href="#leadflow">Contacto</a></li>
-    <li><a href="https://padeltechnologies.co" target="_blank">Padel Tech</a></li>
+    <li><a href="https://padelroar.com" target="_blank">Padel Tech</a></li>
   </ul>
   <div class="footer-copy">© 2025 KrakenLabs · arturo@krakenlabs.mx</div>
 </footer>
