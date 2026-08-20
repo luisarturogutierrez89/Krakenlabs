@@ -168,6 +168,37 @@
   .nav-cta:hover { color: var(--navy); }
   .nav-cta:hover::before { transform: scaleX(1); }
 
+  /* ── NAV BURGER (mobile) ──────────────────────────── */
+  .nav-actions {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-shrink: 0;
+  }
+  .nav-burger {
+    display: none;
+    flex-direction: column;
+    justify-content: center;
+    gap: 5px;
+    width: 28px;
+    height: 28px;
+    background: none;
+    border: none;
+    cursor: pointer;
+    flex-shrink: 0;
+    z-index: 110;
+  }
+  .nav-burger span {
+    display: block;
+    width: 100%;
+    height: 2px;
+    background: var(--white);
+    transition: transform 0.25s ease, opacity 0.2s ease;
+  }
+  .nav-burger.active span:nth-child(1) { transform: translateY(7px) rotate(45deg); }
+  .nav-burger.active span:nth-child(2) { opacity: 0; }
+  .nav-burger.active span:nth-child(3) { transform: translateY(-7px) rotate(-45deg); }
+
   /* ── SECTIONS WRAPPER ──────────────────────────────── */
   section { position: relative; z-index: 1; }
 
@@ -896,7 +927,24 @@
   /* ── RESPONSIVE ──────────────────────────────────────── */
   @media (max-width: 900px) {
     nav { padding: 16px 24px; }
-    .nav-links { display: none; }
+    .nav-burger { display: flex; }
+    .nav-links {
+      position: fixed;
+      top: 0; right: -100%;
+      width: 78%;
+      max-width: 320px;
+      height: 100vh;
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: center;
+      gap: 28px;
+      padding: 40px;
+      background: var(--navy2);
+      border-left: 1px solid rgba(0,184,169,0.15);
+      box-shadow: -20px 0 40px rgba(0,0,0,0.4);
+      transition: right 0.3s ease;
+    }
+    .nav-links.open { right: 0; }
     #hero { grid-template-columns: 1fr; padding: 100px 24px 60px; text-align: center; }
     .hero-eyebrow { justify-content: center; }
     .hero-sub { margin-left: auto; margin-right: auto; }
@@ -918,6 +966,10 @@
     .hero-title { font-size: 3.5rem; }
     .leadflow-form { padding: 32px 24px; }
     .agenda-card { padding: 36px 28px; }
+    nav { padding: 14px 16px; }
+    .nav-logo-text { font-size: 1.3rem; }
+    .nav-cta { font-size: 0.6rem; padding: 8px 14px; }
+    .nav-actions { gap: 10px; }
   }
 </style>
 </head>
@@ -940,7 +992,12 @@
     <li><a href="#padel">Padel Tech</a></li>
     <li><a href="krakenlabs-local.html" style="color:var(--orange)">KrakenLabs Local →</a></li>
   </ul>
-  <a href="https://calendly.com/luisarturogutierrez/30min" target="_blank" class="nav-cta">Agenda tu sesion</a>
+  <div class="nav-actions">
+    <a href="https://calendly.com/luisarturogutierrez/30min" target="_blank" class="nav-cta">Agenda tu sesion</a>
+    <button class="nav-burger" id="navBurger" aria-label="Abrir menu" aria-expanded="false">
+      <span></span><span></span><span></span>
+    </button>
+  </div>
 </nav>
 
 <!-- ── HERO ── -->
@@ -1261,6 +1318,20 @@
         alert('No se pudo enviar el formulario. Intenta de nuevo o escribenos por WhatsApp.');
       });
   }
+
+  // Mobile nav toggle
+  const navBurger = document.getElementById('navBurger');
+  const navLinksList = document.querySelector('.nav-links');
+  navBurger.addEventListener('click', () => {
+    const isOpen = navLinksList.classList.toggle('open');
+    navBurger.classList.toggle('active', isOpen);
+    navBurger.setAttribute('aria-expanded', isOpen);
+  });
+  navLinksList.querySelectorAll('a').forEach(a => a.addEventListener('click', () => {
+    navLinksList.classList.remove('open');
+    navBurger.classList.remove('active');
+    navBurger.setAttribute('aria-expanded', 'false');
+  }));
 
   // Nav active link on scroll
   const sections = document.querySelectorAll('section[id]');
